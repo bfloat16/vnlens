@@ -43,7 +43,7 @@ fn tag_is_verified_before_plaintext_is_released() {
     let nonce = [7; 24];
     let mut bytes = b"authenticated index".to_vec();
     let tag = XChaCha20Poly1305::new((&key).into())
-        .encrypt_in_place_detached((&nonce).into(), b"", &mut bytes)
+        .encrypt_inout_detached((&nonce).into(), b"", bytes.as_mut_slice().into())
         .unwrap();
     let mut blob = tag.to_vec();
     blob.extend(bytes);

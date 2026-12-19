@@ -62,7 +62,11 @@ fn spb_serpentine_absolute_delta_wrapping_and_repeat_controls() -> io::Result<()
     }
     let out = spb(&bits.into_bytes(), 3, 3)?;
     assert_eq!(
-        out.chunks_exact(3).map(|p| p[0]).collect::<Vec<_>>(),
+        out.as_chunks::<3>()
+            .0
+            .iter()
+            .map(|p| p[0])
+            .collect::<Vec<_>>(),
         [0, 1, 2, 5, 4, 3, 6, 7, 8]
     );
     Ok(())

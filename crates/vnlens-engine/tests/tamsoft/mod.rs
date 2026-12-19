@@ -123,7 +123,7 @@ fn native_containers_and_models_route_while_scripts_stay_unrouted() {
     );
     for words in [[2, 3, 0, 64], [24, 3, u32::MAX, 0]] {
         let mut data = [0; 64];
-        for (chunk, word) in data.chunks_exact_mut(4).zip(words) {
+        for (chunk, word) in data.as_chunks_mut::<4>().0.iter_mut().zip(words) {
             BinaryWriter::u32_le(word, chunk);
         }
         assert_eq!(

@@ -32,14 +32,6 @@ impl Filename {
     }
 }
 
-impl IntoElement for Filename {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for Filename {
     type RequestLayoutState = (ShapedLine, TextStyle, Pixels);
     type PrepaintState = ShapedLine;
@@ -139,7 +131,14 @@ impl Element for Filename {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if let Err(error) = line.paint(bounds.origin, *line_height, window, cx) {
+        if let Err(error) = line.paint(
+            bounds.origin,
+            *line_height,
+            TextAlign::Left,
+            None,
+            window,
+            cx,
+        ) {
             tracing::error!(%error, "Cannot paint filename");
         }
     }

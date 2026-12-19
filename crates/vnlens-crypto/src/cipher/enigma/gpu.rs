@@ -1,8 +1,10 @@
 // Adapted from bfloat16/enigma_rs (Apache-2.0), commit 18fae558.
 //! WGPU MD5/RC4/LZ-prefix/CRC32 kernel.
 use anyhow::{Context, Result, ensure};
-use cubecl::prelude::*;
-use cubecl_wgpu::{AutoGraphicsApi, RuntimeOptions, WgpuDevice, WgpuRuntime, init_setup};
+use cubecl::{device::Device, prelude::*};
+use cubecl_wgpu::{
+    AutoCompiler, AutoGraphicsApi, RuntimeOptions, WgpuDevice, WgpuServer, init_setup,
+};
 use std::sync::OnceLock;
 use vnlens_io::{BinaryReader, BinaryWriter};
 
@@ -12,7 +14,7 @@ pub const BATCH: u64 = 4_194_304;
 
 /// A reusable uploaded probe; public for explicit hardware conformance tests.
 pub struct GpuProbe {
-    client: ComputeClient<WgpuRuntime>,
+    client: Client,
     cipher: cubecl::server::Handle,
     parameters: cubecl::server::Handle,
     table: cubecl::server::Handle,
@@ -40,12 +42,12 @@ impl GpuProbe {
         compressed: bool,
     ) -> Result<Self> {
         ensure!(!ciphertext.is_empty(), "Empty GPU salt probe");
-        static CLIENT: OnceLock<ComputeClient<WgpuRuntime>> = OnceLock::new();
+        static CLIENT: OnceLock<Client> = OnceLock::new();
         let client = CLIENT
             .get_or_init(|| {
                 let device = WgpuDevice::default();
                 init_setup::<AutoGraphicsApi>(&device, RuntimeOptions::default());
-                WgpuRuntime::client(&device)
+                Client::load::<WgpuServer<AutoCompiler>>(device.to_id())
             })
             .clone();
         let cipher: Vec<u32> = ciphertext.iter().map(|&byte| u32::from(byte)).collect();
@@ -100,15 +102,15 @@ impl GpuProbe {
         // below. Each lane owns its shared words and reserves at most one hit.
         // The hit buffer has one slot per active lane; the counter starts at zero.
         unsafe {
-            enumerate::launch_unchecked::<WgpuRuntime>(
+            enumerate::launch_unchecked(
                 &self.client,
                 CubeCount::Static(count.div_ceil(LANES), 1, 1),
                 CubeDim::new_1d(LANES),
-                ArrayArg::from_raw_parts(self.cipher.clone(), self.length),
-                ArrayArg::from_raw_parts(self.parameters.clone(), 81),
-                ArrayArg::from_raw_parts(self.table.clone(), 256),
-                ArrayArg::from_raw_parts(self.hits.clone(), count as usize),
-                ArrayArg::from_raw_parts(hit_count.clone(), 1),
+                BufferArg::from_raw_parts(self.cipher.clone(), self.length),
+                BufferArg::from_raw_parts(self.parameters.clone(), 81),
+                BufferArg::from_raw_parts(self.table.clone(), 256),
+                BufferArg::from_raw_parts(self.hits.clone(), count as usize),
+                BufferArg::from_raw_parts(hit_count.clone(), 1),
                 start as u32,
                 count,
                 self.expected,
@@ -184,8 +186,8 @@ impl PrefixBits {
 
     fn gamma(&mut self, data: &Array<u32>, length: u32) -> u32 {
         let mut value = 1u32;
-        let mut done: bool = false;
-        let mut rounds: u32 = 0;
+        let mut done = false;
+        let mut rounds = 0u32;
         while rounds < 31 && !done {
             value = (value << 1) | self.bit(data, length);
             rounds += 1;
@@ -212,7 +214,7 @@ fn plausible(data: &Array<u32>, length: u32, packed: u32, expected: u32) -> bool
     let mut size = 1u32;
     let mut lwm = 2u32;
     let mut previous = 0u32;
-    let mut status: u32 = 0;
+    let mut status = 0u32;
     while status == 0 {
         let mut distance = 0u32;
         let mut count = 0u32;
@@ -402,40 +404,40 @@ fn md5_four_bytes(salt: u32) -> Array<u32> {
 // its words, and all 32 lanes of a warp use different banks even for random S[i].
 // This avoids spilling 256 dynamically indexed private words to device memory.
 #[cube]
-fn state_read(state: &SharedMemory<u32>, index: u32) -> u32 {
+fn state_read(state: &Shared<[u32]>, index: u32) -> u32 {
     let word = ((index >> 2) as usize) * 128usize + UNIT_POS_X as usize;
     (state[word] >> ((index & 3) * 8)) & 255
 }
 
 #[cube]
-fn state_write(state: &mut SharedMemory<u32>, index: u32, value: u32) {
+fn state_write(state: &mut Shared<[u32]>, index: u32, value: u32) {
     let word = ((index >> 2) as usize) * 128usize + UNIT_POS_X as usize;
     let shift = (index & 3) * 8;
     state[word] = (state[word] & !(255u32 << shift)) | (value << shift);
 }
 
 #[cube]
-fn rc4_byte(state: &mut SharedMemory<u32>, i: u32, j: u32, cipher: u32) -> (u32, u32) {
-    let a = state_read(state, i);
+fn rc4_byte(state: &mut Shared<[u32]>, i: u32, j: u32, cipher: u32) -> (u32, u32) {
+    let a = state_read(&*state, i);
     let next_j = (j + a) & 255;
-    let b = state_read(state, next_j);
+    let b = state_read(&*state, next_j);
     state_write(state, i, b);
     state_write(state, next_j, a);
-    (cipher ^ state_read(state, (a + b) & 255), next_j)
+    (cipher ^ state_read(&*state, (a + b) & 255), next_j)
 }
 
 #[cube]
-fn crc_byte(crc: u32, value: u32, table: &Array<u32>) -> u32 {
+fn crc_byte(crc: u32, value: u32, table: &[u32]) -> u32 {
     (crc >> 8) ^ table[((crc ^ value) & 255) as usize]
 }
 
 #[cube(launch_unchecked)]
 pub(crate) fn enumerate(
-    cipher: &Array<u32>,
-    parameters: &Array<u32>,
-    table: &Array<u32>,
-    hits: &mut Array<u32>,
-    hit_count: &Array<Atomic<u32>>,
+    cipher: &[u32],
+    parameters: &[u32],
+    table: &[u32],
+    hits: &mut [u32],
+    hit_count: &[Atomic<u32>],
     start: u32,
     count: u32,
     expected: u32,
@@ -446,7 +448,7 @@ pub(crate) fn enumerate(
     if at < count {
         let salt = start + at;
         let digest = md5_four_bytes(salt);
-        let mut state = SharedMemory::<u32>::new(8192usize);
+        let mut state = Shared::<[u32]>::new_slice(8192usize);
         for i in 0..64usize {
             state[i * 128usize + UNIT_POS_X as usize] = parameters[17usize + i];
         }

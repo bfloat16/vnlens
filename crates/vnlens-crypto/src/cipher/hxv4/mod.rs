@@ -12,13 +12,11 @@ pub use filter::Filter;
 use argon2::{Algorithm, Argon2, Params, Version};
 use blake2::Blake2s256;
 use chacha20poly1305::{
-    XChaCha20Poly1305, XNonce,
-    aead::{AeadInPlace, KeyInit},
+    XChaCha20Poly1305,
+    aead::{AeadInOut, KeyInit},
 };
-use sha3::{
-    Digest, Sha3_224, Sha3_384, Shake256,
-    digest::{ExtendableOutput, Update, XofReader},
-};
+use sha3::{Digest, Sha3_224, Sha3_384};
+use shake::{ExtendableOutput, Shake256, Update, XofReader};
 use vnlens_io::{BinaryReader, BinaryWriter};
 
 #[derive(Clone)]
@@ -111,10 +109,12 @@ fn key_block(input: &[u8], seed: u32) -> [u8; 32] {
 /// Authenticates a tag-prefix XChaCha20-Poly1305 message before returning bytes.
 /// Corrupt tags and incorrect keys return an error without releasing plaintext.
 pub fn authenticate(blob: &[u8], key: &[u8; 32], nonce: &[u8; 24]) -> Result<Vec<u8>, String> {
-    let tag = blob.get(..16).ok_or("Truncated Hxv4 authentication tag")?;
+    let tag = blob
+        .first_chunk::<16>()
+        .ok_or("Truncated Hxv4 authentication tag")?;
     let mut bytes = blob[16..].to_vec();
     XChaCha20Poly1305::new(key.into())
-        .decrypt_in_place_detached(XNonce::from_slice(nonce), b"", &mut bytes, tag.into())
+        .decrypt_inout_detached(nonce.into(), b"", bytes.as_mut_slice().into(), tag.into())
         .map_err(|_| "Hxv4 index authentication failed".to_string())?;
     Ok(bytes)
 }

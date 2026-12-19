@@ -2,7 +2,7 @@
 //! portable ciphers; x86-64 CTR additionally uses a guarded AES-NI kernel.
 use ::aes::{
     Aes128, Aes256,
-    cipher::{BlockDecrypt, BlockEncrypt, KeyInit},
+    cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit},
 };
 use vnlens_io::BinaryWriter;
 
@@ -18,8 +18,11 @@ pub fn decrypt_block128(key: &[u8; 16], block: &mut [u8; 16]) {
 /// Nintendo AES-XTS data unit: a big-endian sector number and a
 /// little-endian GF(2^128) tweak. Units contain complete AES blocks.
 pub fn decrypt_xts_sector(key: &[u8; 32], sector: u64, data: &mut [u8; 512]) {
-    let cipher = Aes128::new((&key[..16]).into());
-    let tweak_cipher = Aes128::new((&key[16..]).into());
+    let (data_key, tweak_key) = key.split_at(16);
+    let data_key: [u8; 16] = std::array::from_fn(|i| data_key[i]);
+    let tweak_key: [u8; 16] = std::array::from_fn(|i| tweak_key[i]);
+    let cipher = Aes128::new((&data_key).into());
+    let tweak_cipher = Aes128::new((&tweak_key).into());
     let mut tweak = [0; 16];
     BinaryWriter::u64_be(sector, &mut tweak[8..]);
     tweak_cipher.encrypt_block((&mut tweak).into());

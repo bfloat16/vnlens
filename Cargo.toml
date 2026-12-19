@@ -24,7 +24,7 @@ default-members = ["crates/vnlens-gui"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99.1"
+rust-version = "1.100.1"
 license = "MIT"
 
 # Unified dependency versions; crates reference them with `dep.workspace = true`.
@@ -51,15 +51,16 @@ inventory = "0.3"
 flate2 = "1"
 bzip2 = "0.6.1"
 ruzstd = "0.9.1"
-argon2 = "0.5.3"
-blake2 = "0.10.6"
-sha3 = "0.10"
-chacha20poly1305 = "0.10"
-aes = "0.8.4"
-cubecl = { package = "cubecl-core", version = "=0.10.0", default-features = false, features = [
+argon2 = "0.6.0"
+blake2 = "0.11.0"
+sha3 = "0.12"
+shake = "0.1.0"
+chacha20poly1305 = "0.11"
+aes = "0.9.4"
+cubecl = { package = "cubecl-core", version = "=0.11.4", default-features = false, features = [
     "std",
 ] }
-cubecl-wgpu = { version = "=0.10.0", default-features = false, features = [
+cubecl-wgpu = { version = "=0.11.4", default-features = false, features = [
     "std",
 ] }
 iced-x86 = { version = "1.22.0", default-features = false, features = [
@@ -67,12 +68,22 @@ iced-x86 = { version = "1.22.0", default-features = false, features = [
     "decoder",
     "instr_info",
 ] }
-gpui = "=0.2.2"
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = [
+    "font-kit",
+    "wayland",
+    "x11",
+] }
 # Reuses the wgpu version already selected by cubecl for the model viewport.
-wgpu = { version = "=29.0.4", default-features = false, features = ["std", "dx12", "vulkan", "wgsl"] }
-pollster = "0.4.0"
+wgpu = { version = "=30.0.2", default-features = false, features = [
+    "std",
+    "dx12",
+    "vulkan",
+    "wgsl",
+] }
+pollster = "1.0.3"
 raw-window-handle = "0.6.2"
-windows-sys = { version = "0.61.2", features = [
+windows-sys = { version = "0.101.0", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 unicode-segmentation = "1"
@@ -90,20 +101,20 @@ image = { version = "0.25", default-features = false, features = [
     "tga",
 ] }
 lewton = "0.10.2"
-ogg = "0.8"
+ogg = "0.9"
 opus1 = "0.3.0"
 rustfft = { version = "6.4.1", default-features = false }
 rodio = { version = "0.23", default-features = false, features = ["playback"] }
-# Links the FFmpeg 9 shared libraries; `cargo ffmpeg` fetches a pinned build.
-ffmpeg-next = { version = "9.0.0", default-features = false, features = [
+# Links the FFmpeg 9.1 shared libraries; `cargo ffmpeg` fetches a pinned build.
+ffmpeg-next = { version = "9.1.0", default-features = false, features = [
     "format",
     "codec",
     "software-scaling",
     "software-resampling",
 ] }
-sha2 = "0.11.1"
+sha2 = "0.11.3"
 sha1_smol = "1.0.1"
-zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 
@@ -121,12 +132,14 @@ incremental = false
 debug = 0
 
 [profile.dev.build-override]
+opt-level = 2
 debug = false
 
 [profile.release]
 debug = 0
 
 [profile.release.build-override]
+opt-level = 2
 debug = false
 
 [profile.test]

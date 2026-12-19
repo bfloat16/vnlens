@@ -131,11 +131,11 @@ impl Renderer {
                 module: &shader,
                 entry_point: Some("vertex_main"),
                 compilation_options: Default::default(),
-                buffers: &[wgpu::VertexBufferLayout {
+                buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: 40,
                     step_mode: wgpu::VertexStepMode::Vertex,
                     attributes: &wgpu::vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x4],
-                }],
+                })],
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
@@ -322,7 +322,7 @@ impl Renderer {
         self.device.poll(wgpu::PollType::wait_indefinitely())?;
         receiver.recv()??;
         cancelled(stop)?;
-        let mapped = readback.slice(..).get_mapped_range();
+        let mapped = readback.slice(..).get_mapped_range()?;
         let mut pixels = Vec::new();
         for row in mapped.chunks_exact(usize::try_from(pitch)?) {
             pixels.extend_from_slice(&row[..width as usize * 4]);

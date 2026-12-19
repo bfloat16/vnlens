@@ -119,11 +119,11 @@ fn convert(data: &[u8], cancel: &AtomicBool) -> Result<Vec<u8>> {
     let ident_packet = identification(&info);
     lewton::header::read_header_ident(&ident_packet).map_err(|e| bad(e.to_string()))?;
     let mut writer = PacketWriter::new(Vec::new());
-    writer.write_packet(ident_packet.into_boxed_slice(), 1, End::EndPage, 0)?;
+    writer.write_packet(ident_packet, 1, End::EndPage, 0)?;
     let mut comment = vec![0; 16];
     comment[..7].copy_from_slice(b"\x03vorbis");
     comment[15] = 1;
-    writer.write_packet(comment.into_boxed_slice(), 1, End::EndPage, 0)?;
+    writer.write_packet(comment, 1, End::EndPage, 0)?;
     let mut setup = None;
     let mut inline_setup = false;
     let mut carry = Vec::new();
@@ -199,7 +199,7 @@ fn convert(data: &[u8], cancel: &AtomicBool) -> Result<Vec<u8>> {
                 lewton::header::read_header_setup(&header, info.channels, (info.small, info.large))
                     .map_err(|e| bad(e.to_string()))?;
                 setup = Some(vorbis::modes(&header, info.channels)?);
-                writer.write_packet(header.into_boxed_slice(), 1, End::EndPage, 0)?;
+                writer.write_packet(header, 1, End::EndPage, 0)?;
             } else {
                 let setup = setup.as_ref().ok_or_else(|| bad("Missing setup packet"))?;
                 let block = vorbis::block_size(&packet, setup, info.small, info.large)?;
@@ -225,7 +225,7 @@ fn convert(data: &[u8], cancel: &AtomicBool) -> Result<Vec<u8>> {
                 } else {
                     frames
                 };
-                writer.write_packet(packet.into_boxed_slice(), 1, end, position)?;
+                writer.write_packet(packet, 1, end, position)?;
             }
         }
         if flags & 1 != 0 && (!carry.is_empty() || !ended) {

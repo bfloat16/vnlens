@@ -1,4 +1,4 @@
-//! GPUI 0.2.2's Windows zoom() only calls SW_MAXIMIZE. Restore the existing
+//! GPUI 0.3.0's Windows zoom() only calls SW_MAXIMIZE. Restore the existing
 //! window through its borrowed native handle until GPUI exposes this action.
 #![allow(unsafe_code)]
 

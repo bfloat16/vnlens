@@ -13,7 +13,7 @@ mod titlebar;
 mod video;
 mod workspace;
 
-use gpui::{App, AppContext, Application, Bounds, WindowBounds, WindowOptions, px, size};
+use gpui::{App, AppContext, Bounds, WindowBounds, WindowOptions, px, size};
 
 fn main() {
     vnlens_io::log::init(0);
@@ -26,18 +26,18 @@ fn main() {
     vnlens_model::init();
     let preferences = preferences::Preferences::load();
 
-    Application::new()
+    gpui_platform::application()
         .with_assets(icons::Assets)
         .run(move |cx: &mut App| {
             workspace::bind_keys(cx);
-            cx.on_window_closed(|cx| {
+            cx.on_window_closed(|cx, _| {
                 if cx.windows().is_empty() {
                     cx.quit();
                 }
             })
             .detach();
             let bounds = Bounds::centered(None, size(px(1280.), px(800.)), cx);
-            if let Err(error) = cx.open_window(
+            let open = cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     window_min_size: Some(size(px(960.), px(600.))),
@@ -45,10 +45,14 @@ fn main() {
                     ..Default::default()
                 },
                 |window, cx| cx.new(|cx| workspace::Workspace::new(window, cx, preferences)),
-            ) {
-                tracing::error!(%error, "Cannot create the application window");
-                cx.quit();
-            }
+            );
+            cx.spawn(async move |cx| {
+                if let Err(error) = open.await {
+                    tracing::error!(%error, "Cannot create the application window");
+                    cx.update(|cx| cx.quit());
+                }
+            })
+            .detach();
             cx.activate(true);
         });
 }

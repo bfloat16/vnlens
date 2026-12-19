@@ -6,7 +6,7 @@
 
 ## 1. 环境与构建
 
-- 使用 Rust 2024、resolver `3`；编译器通过根 `rust-toolchain.toml` 固定为 `1.99.1`，与根 `Cargo.toml` 的 `rust-version` 保持一致。升级时查询最新稳定版并固定具体版本号，同步更新两处配置；不使用浮动的 `stable`。开发环境需要目标平台链接工具，rustfmt 和 Clippy 由工具链配置安装。
+- 使用 Rust 2024、resolver `3`；编译器通过根 `rust-toolchain.toml` 固定为 `1.100.1`，与根 `Cargo.toml` 的 `rust-version` 保持一致。升级时查询最新稳定版并固定具体版本号，同步更新两处配置；不使用浮动的 `stable`。开发环境需要目标平台链接工具，rustfmt 和 Clippy 由工具链配置安装。
 - 新 crate 放入 `crates/` 并加入 workspace；继承 `version`、`edition`、`rust-version`、`license` 和 workspace lints。依赖统一在根 `[workspace.dependencies]` 声明，成员使用 `dep.workspace = true`。
 - 保留根 lint：`missing_debug_implementations`、Clippy `all` 为 warn，`unwrap_used`、`expect_used`、`panic` 为 deny。检查必须零告警，不通过全局 `allow` 或降低检查等级规避。
 - 优先标准库和已有依赖；新增依赖须必要、维护良好、许可兼容并说明理由，不引入未审计 unsafe 或把 GUI 依赖带入核心库。

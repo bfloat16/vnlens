@@ -14,7 +14,11 @@ fn repeated_loads_share_the_cached_arc() {
 #[test]
 fn compiled_sidecar_contains_all_keys_without_source_fallback() {
     let exe = std::env::current_exe().unwrap();
-    let profile = exe.parent().unwrap().parent().unwrap();
+    let profile = exe
+        .ancestors()
+        .find(|dir| dir.file_name().and_then(|name| name.to_str()) == Some("build"))
+        .and_then(|build| build.parent())
+        .unwrap_or_else(|| exe.parent().unwrap().parent().unwrap());
     for name in [
         keys::ages_mk2::SCRAMBLE_BASE,
         keys::ages_mk2::EPK_BLOWFISH_DATAS,

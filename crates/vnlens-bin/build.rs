@@ -14,11 +14,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let out_dir = std::env::var("OUT_DIR")?;
     let keys_dir = Path::new(&manifest_dir).join("keys");
 
-    // OUT_DIR = <target>/<profile>/build/<pkg>-<hash>/out.
-    // The compiled binaries land in <target>/<profile>, i.e. the 3rd ancestor.
+    // OUT_DIR lives under <target>/<profile>/build/.../out (both Cargo <1.100's
+    // build/<pkg>-<hash>/out and Cargo 1.100+'s build/<pkg>/<hash>/out).
     let profile_dir = Path::new(&out_dir)
         .ancestors()
-        .nth(3)
+        .find(|dir| dir.file_name().and_then(|name| name.to_str()) == Some("build"))
+        .and_then(Path::parent)
         .ok_or("cannot locate target profile directory from OUT_DIR")?;
     let bin_dir = profile_dir.join("bin");
 

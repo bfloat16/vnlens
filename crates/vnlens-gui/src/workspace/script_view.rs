@@ -199,7 +199,7 @@ impl Workspace {
         // measurable columns and horizontal scrolling stays aligned.
         .with_width_from_item(Some(0))
         .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
-        .track_scroll(self.preview_scroll.clone())
+        .track_scroll(&self.preview_scroll)
         .flex_1()
         .min_h_0();
         div()

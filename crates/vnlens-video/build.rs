@@ -18,11 +18,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ffmpeg = std::env::var("FFMPEG_DIR")
         .map_err(|_| "FFMPEG_DIR is not set; run `cargo ffmpeg` in the workspace root")?;
     let bin = Path::new(&ffmpeg).join("bin");
-    // OUT_DIR = <target>/<profile>/build/<pkg>-<hash>/out.
+    // OUT_DIR lives under <target>/<profile>/build/.../out (both Cargo <1.100's
+    // build/<pkg>-<hash>/out and Cargo 1.100+'s build/<pkg>/<hash>/out).
     let out_dir = std::env::var("OUT_DIR")?;
     let profile_dir = Path::new(&out_dir)
         .ancestors()
-        .nth(3)
+        .find(|dir| dir.file_name().and_then(|name| name.to_str()) == Some("build"))
+        .and_then(Path::parent)
         .ok_or("cannot locate target profile directory from OUT_DIR")?;
     println!("cargo:rerun-if-changed={}", bin.display());
     println!("cargo:rustc-link-search=native={}", bin.display());

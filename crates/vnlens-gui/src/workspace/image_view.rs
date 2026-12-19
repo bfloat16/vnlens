@@ -245,7 +245,7 @@ impl Workspace {
                 window.with_content_mask(Some(ContentMask { bounds: viewport }), |window| {
                     paint_checkerboard(draw.intersect(&viewport), draw.origin, window);
                     if let Err(error) =
-                        window.paint_image(draw, Corners::default(), image, 0, false)
+                        window.paint_image(draw, draw, Corners::default(), image, 0, false)
                     {
                         tracing::error!(%error,"Cannot paint image preview");
                     }
@@ -287,7 +287,7 @@ impl Workspace {
                 let view = window.current_view();
                 let wheel_camera = camera.clone();
                 let wheel_hitbox = hitbox.clone();
-                window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
+                window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
                     if phase != DispatchPhase::Capture || !wheel_hitbox.should_handle_scroll(window)
                     {
                         return;

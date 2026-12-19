@@ -76,21 +76,19 @@ actions!(
 );
 
 pub fn bind_keys(cx: &mut App) {
-    for modifier in ["ctrl", "cmd"] {
-        cx.bind_keys([
-            KeyBinding::new(&format!("{modifier}-o"), Open, Some("Workspace")),
-            KeyBinding::new(&format!("{modifier}-e"), Export, Some("Workspace")),
-            KeyBinding::new(&format!("{modifier}-i"), Inspector, Some("Workspace")),
-            KeyBinding::new(&format!("{modifier}-,"), Settings, Some("Workspace")),
-            KeyBinding::new(&format!("{modifier}-c"), CopyInstruction, Some("Preview")),
-            KeyBinding::new(
-                &format!("{modifier}-shift-o"),
-                OpenFolder,
-                Some("Workspace"),
-            ),
-        ]);
-    }
     cx.bind_keys([
+        KeyBinding::new("ctrl-o", Open, Some("Workspace")),
+        KeyBinding::new("cmd-o", Open, Some("Workspace")),
+        KeyBinding::new("ctrl-e", Export, Some("Workspace")),
+        KeyBinding::new("cmd-e", Export, Some("Workspace")),
+        KeyBinding::new("ctrl-i", Inspector, Some("Workspace")),
+        KeyBinding::new("cmd-i", Inspector, Some("Workspace")),
+        KeyBinding::new("ctrl-,", Settings, Some("Workspace")),
+        KeyBinding::new("cmd-,", Settings, Some("Workspace")),
+        KeyBinding::new("ctrl-c", CopyInstruction, Some("Preview")),
+        KeyBinding::new("cmd-c", CopyInstruction, Some("Preview")),
+        KeyBinding::new("ctrl-shift-o", OpenFolder, Some("Workspace")),
+        KeyBinding::new("cmd-shift-o", OpenFolder, Some("Workspace")),
         KeyBinding::new("alt-left", Back, Some("Workspace")),
         KeyBinding::new("left", Back, Some("Browser")),
         KeyBinding::new("right", Enter, Some("Browser")),
@@ -439,7 +437,7 @@ impl Workspace {
         });
         let browser_focus = cx.focus_handle();
         let focus = cx.focus_handle();
-        window.focus(&browser_focus);
+        window.focus(&browser_focus, cx);
         Self {
             name_jobs: Vec::new(),
             names_refreshing: false,
@@ -1003,7 +1001,7 @@ impl Workspace {
             self.selection = None;
             self.load_child(depth, &item, cx);
         }
-        window.focus(&self.browser_focus);
+        window.focus(&self.browser_focus, cx);
         cx.notify();
     }
     fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
@@ -1016,14 +1014,14 @@ impl Workspace {
             self.reset_preview(cx);
             cx.notify();
         }
-        window.focus(&self.browser_focus);
+        window.focus(&self.browser_focus, cx);
     }
     fn home(&mut self, _: &Home, window: &mut Window, cx: &mut Context<Self>) {
         self.path_menu = None;
         self.columns.truncate(1);
         self.columns[0].selected = None;
         self.activate(0, cx);
-        window.focus(&self.browser_focus);
+        window.focus(&self.browser_focus, cx);
     }
     fn collapse_path(&mut self, depth: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(column) = self.columns.get(depth) else {
@@ -1041,7 +1039,7 @@ impl Workspace {
         self.path_menu = None;
         self.columns.truncate(target + 1);
         self.activate(target, cx);
-        window.focus(&self.browser_focus);
+        window.focus(&self.browser_focus, cx);
     }
     fn move_selection(&mut self, down: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(column) = self.columns.get(self.active) else {
@@ -1055,7 +1053,7 @@ impl Workspace {
         if next < column.folder.items.len() {
             column.scroll.scroll_to_item(next, ScrollStrategy::Center);
             self.select(self.active, next, cx);
-            window.focus(&self.browser_focus);
+            window.focus(&self.browser_focus, cx);
         }
     }
 
@@ -1079,7 +1077,7 @@ impl Workspace {
         self.reveal_column = Some(self.active);
         if !self.show_inspector {
             self.reset_preview(cx);
-            window.focus(&self.browser_focus);
+            window.focus(&self.browser_focus, cx);
         }
         if self.show_inspector && self.selection.is_some() && self.preview.is_none() {
             self.read_selection(cx);
@@ -1091,11 +1089,14 @@ impl Workspace {
         self.show_settings = !self.show_settings;
         self.show_export_menu = false;
         self.path_menu = None;
-        window.focus(if self.show_settings {
-            &self.focus
-        } else {
-            &self.browser_focus
-        });
+        window.focus(
+            if self.show_settings {
+                &self.focus
+            } else {
+                &self.browser_focus
+            },
+            cx,
+        );
         cx.notify();
     }
 
@@ -1180,7 +1181,7 @@ impl Workspace {
             return;
         }
         if self.path_menu.take().is_some() {
-            window.focus(&self.browser_focus);
+            window.focus(&self.browser_focus, cx);
             cx.notify();
             return;
         }

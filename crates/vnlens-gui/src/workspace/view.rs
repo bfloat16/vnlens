@@ -187,8 +187,8 @@ impl Workspace {
             .on_action(cx.listener(Self::copy_instruction))
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, _, window, _| {
-                    window.focus(&this.preview_focus);
+                cx.listener(|this, _, window, cx| {
+                    window.focus(&this.preview_focus, cx);
                 }),
             )
             .when_some(self.selected_item(), |view, item| {
@@ -382,7 +382,7 @@ impl Workspace {
                             .collect()
                     }),
                 )
-                .track_scroll(self.preview_scroll.clone())
+                .track_scroll(&self.preview_scroll)
                 .with_width_from_item(Some(if text { preview.widest_line } else { 0 }))
                 .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
                 .size_full(),

@@ -5,4 +5,4 @@ ffmpeg = "run --quiet -p vnlens-xtask -- ffmpeg"
 [env]
 # Read by ffmpeg-sys-next. An FFMPEG_DIR already set in the environment wins.
 # Must match `DIR` in crates/vnlens-xtask/src/ffmpeg.rs.
-FFMPEG_DIR = { value = "target/ffmpeg/9.0", relative = true }
+FFMPEG_DIR = { value = "target/ffmpeg/9.1", relative = true }

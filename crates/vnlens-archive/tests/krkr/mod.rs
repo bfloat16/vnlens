@@ -2,7 +2,7 @@ use super::*;
 mod local;
 use chacha20poly1305::{
     XChaCha20Poly1305,
-    aead::{AeadInPlace, KeyInit},
+    aead::{AeadInOut, KeyInit},
 };
 use std::{
     fs,
@@ -201,7 +201,7 @@ impl Sample {
         sealed.extend(zip(&table)?);
         let nonce = if slot == 0 { [7; 24] } else { [9; 24] };
         let tag = XChaCha20Poly1305::new((&[3; 32]).into())
-            .encrypt_in_place_detached((&nonce).into(), b"", &mut sealed)
+            .encrypt_inout_detached((&nonce).into(), b"", sealed.as_mut_slice().into())
             .map_err(|_| Error::Unsupported("Fixture encryption failed".into()))?;
         let special = bytes.len();
         bytes.extend(tag);
@@ -749,7 +749,7 @@ fn xor31_segments_plain_entries_and_bad_payloads_remain_lazy() -> Result<()> {
 fn cxdec_filter_reads_hashed_entries_lazily_and_rejects_missing_adlr() -> Result<()> {
     let mut params = PARAMS;
     params[17] = 0x81;
-    let table: Vec<u8> = (0..8192).map(|i| (i * 17 ^ 0x33) as u8).collect();
+    let table: Vec<u8> = (0..8192).map(|i| ((i * 17) ^ 0x33) as u8).collect();
     let filter = Filter::from_cxdec_params_and_table(&params, &table)
         .map_err(|reason| Error::UnknownScheme(Some(reason)))?;
     let plain: Vec<u8> = (0..180u16).map(|i| (i * 13) as u8).collect();
@@ -800,7 +800,7 @@ fn cxdec_filter_reads_hashed_entries_lazily_and_rejects_missing_adlr() -> Result
     let view = Arc::new(ArcView::open(&sample.path)?);
     let mut options = ArchiveOptions::default();
     options.numbers.insert("xp3_cxdec", 1);
-    options.keys.insert("cxdec_params", Secret::new(&params));
+    options.keys.insert("cxdec_params", Secret::new(params));
     options.keys.insert("cxdec_table", Secret::new(table));
 
     let archive = Xp3.open(&view, &options)?;

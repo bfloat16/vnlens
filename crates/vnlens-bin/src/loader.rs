@@ -61,6 +61,13 @@ fn locate(name: &str) -> io::Result<PathBuf> {
         if let Some(up) = dir.parent() {
             candidates.push(up.join("bin").join(name));
         }
+        if let Some(profile) = dir
+            .ancestors()
+            .find(|ancestor| ancestor.file_name().and_then(|part| part.to_str()) == Some("build"))
+            .and_then(|build| build.parent())
+        {
+            candidates.push(profile.join("bin").join(name));
+        }
     }
     if let Some(src) = option_env!("VNLENS_KEYS_SRC") {
         candidates.push(PathBuf::from(src).join(name));

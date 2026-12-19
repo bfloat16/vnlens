@@ -10,12 +10,12 @@ fn sample() -> Result<Vec<u8>> {
     let mut tags = b"OpusTags".to_vec();
     tags.resize(16, 0);
     let mut w = PacketWriter::new(Vec::new());
-    w.write_packet(head.into_boxed_slice(), 1, PacketWriteEndInfo::EndPage, 0)?;
-    w.write_packet(tags.into_boxed_slice(), 1, PacketWriteEndInfo::EndPage, 0)?;
+    w.write_packet(head, 1, PacketWriteEndInfo::EndPage, 0)?;
+    w.write_packet(tags, 1, PacketWriteEndInfo::EndPage, 0)?;
     // RFC 6716 CELT silence, three 20 ms packets; omit the last 240 frames.
     for i in 0..3 {
         w.write_packet(
-            vec![0xf8, 0xff, 0xfe].into_boxed_slice(),
+            vec![0xf8, 0xff, 0xfe],
             1,
             if i == 2 {
                 PacketWriteEndInfo::EndStream

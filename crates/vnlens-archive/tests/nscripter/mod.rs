@@ -42,7 +42,7 @@ struct IndexOnly {
 }
 impl ReadAt for IndexOnly {
     fn len(&self) -> u64 {
-        self.bytes.len() as u64
+        self.bytes.len()
     }
     fn read_at(&self, offset: u64, size: usize) -> std::io::Result<Cow<'_, [u8]>> {
         assert!(

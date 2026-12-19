@@ -16,10 +16,10 @@ use std::{
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-const URL: &str = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-win64-lgpl-shared-9.0.zip";
-const SHA256: &str = "e907b01fa4783913151237e37df2a10fa97d99a1598a021bf59d4ae62ffed4c0";
+const URL: &str = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip";
+const SHA256: &str = "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7";
 /// Must match `FFMPEG_DIR` in `.cargo/config.toml`.
-const DIR: &str = "9.0";
+const DIR: &str = "9.1";
 const MARKER: &str = ".sha256";
 
 pub fn fetch() -> Result<()> {

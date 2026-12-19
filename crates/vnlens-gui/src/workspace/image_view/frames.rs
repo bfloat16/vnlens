@@ -252,7 +252,7 @@ impl Workspace {
             move |_, (mut content, hitbox), window, cx| {
                 content.paint(window, cx);
                 let view = window.current_view();
-                window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
+                window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
                     if phase != DispatchPhase::Capture || !hitbox.should_handle_scroll(window) {
                         return;
                     }
@@ -264,7 +264,7 @@ impl Workspace {
                     };
                     let offset = wheel_scroll.offset().x + delta;
                     wheel_scroll.set_offset(point(
-                        offset.clamp(-wheel_scroll.max_offset().width, px(0.)),
+                        offset.clamp(-wheel_scroll.max_offset().x, px(0.)),
                         px(0.),
                     ));
                     cx.notify(view);

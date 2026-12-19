@@ -76,7 +76,7 @@ impl Workspace {
                 if let Some(image) = image.clone() {
                     window.with_content_mask(Some(ContentMask { bounds }), |window| {
                         if let Err(error) =
-                            window.paint_image(bounds, Corners::default(), image, 0, false)
+                            window.paint_image(bounds, bounds, Corners::default(), image, 0, false)
                         {
                             tracing::error!(%error,"Cannot paint model preview");
                         }
@@ -85,7 +85,7 @@ impl Workspace {
                 let view = window.current_view();
                 let wheel_control = control.clone();
                 let wheel_hitbox = hitbox.clone();
-                window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
+                window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
                     if phase != DispatchPhase::Capture || !wheel_hitbox.should_handle_scroll(window)
                     {
                         return;

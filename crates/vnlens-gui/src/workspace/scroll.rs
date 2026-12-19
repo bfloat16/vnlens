@@ -20,14 +20,6 @@ pub(super) struct WheelScroll {
     horizontal: Option<ScrollHandle>,
 }
 
-impl IntoElement for WheelScroll {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for WheelScroll {
     type RequestLayoutState = ();
     type PrepaintState = Hitbox;
@@ -81,7 +73,7 @@ impl Element for WheelScroll {
         self.child.paint(window, cx);
         // Capture runs before native scroll handlers; hit testing excludes overlays.
         // Register after children so the innermost scroll region handles the event first.
-        window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
+        window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
             if phase != DispatchPhase::Capture || !hitbox.should_handle_scroll(window) {
                 return;
             }
@@ -100,9 +92,9 @@ impl Element for WheelScroll {
                     } else {
                         delta.y
                     };
-                    offset.x = (offset.x + delta).clamp(-maximum.width, px(0.));
+                    offset.x = (offset.x + delta).clamp(-maximum.x, px(0.));
                 } else {
-                    offset.y = (offset.y + delta.y).clamp(-maximum.height, px(0.));
+                    offset.y = (offset.y + delta.y).clamp(-maximum.y, px(0.));
                 }
                 if offset != handle.offset() {
                     handle.set_offset(offset);

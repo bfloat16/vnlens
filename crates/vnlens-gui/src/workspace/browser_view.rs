@@ -80,11 +80,14 @@ impl Workspace {
                     if !this.extracting {
                         this.path_menu = None;
                         this.show_export_menu = !this.show_export_menu;
-                        window.focus(if this.show_export_menu {
-                            &this.focus
-                        } else {
-                            &this.browser_focus
-                        });
+                        window.focus(
+                            if this.show_export_menu {
+                                &this.focus
+                            } else {
+                                &this.browser_focus
+                            },
+                            cx,
+                        );
                         cx.notify();
                     }
                 })),
@@ -216,7 +219,7 @@ impl Workspace {
                     return;
                 }
                 this.show_export_menu = false;
-                window.focus(&this.browser_focus);
+                window.focus(&this.browser_focus, cx);
                 cx.notify();
             }))
             .child(
@@ -394,7 +397,7 @@ impl Workspace {
                                                 })
                                                 .on_click(cx.listener(
                                                     move |this, event: &ClickEvent, window, cx| {
-                                                        window.focus(&this.browser_focus);
+                                                        window.focus(&this.browser_focus, cx);
                                                         this.select(depth, row, cx);
                                                         if event.click_count() == 2 {
                                                             this.enter_nested(&Enter, window, cx);
@@ -430,7 +433,7 @@ impl Workspace {
                                     .collect()
                             }),
                         )
-                        .track_scroll(column.scroll.clone())
+                        .track_scroll(&column.scroll)
                         .size_full()
                         .pr(px(14.))
                         .pb(px(50.)),
@@ -651,7 +654,7 @@ impl Workspace {
     ) {
         self.show_export_menu = false;
         self.path_menu = Some((path, position));
-        window.focus(&self.focus);
+        window.focus(&self.focus, cx);
         cx.stop_propagation();
         cx.notify();
     }
@@ -682,7 +685,7 @@ impl Workspace {
             .occlude()
             .on_mouse_down_out(cx.listener(|this, _, window, cx| {
                 this.path_menu = None;
-                window.focus(&this.browser_focus);
+                window.focus(&this.browser_focus, cx);
                 cx.notify();
             }))
             .child(
@@ -690,7 +693,7 @@ impl Workspace {
                     cx.listener(move |this, _, window, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(path.clone()));
                         this.path_menu = None;
-                        window.focus(&this.browser_focus);
+                        window.focus(&this.browser_focus, cx);
                         cx.notify();
                     }),
                 ),

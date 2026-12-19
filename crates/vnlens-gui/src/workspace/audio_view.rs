@@ -379,7 +379,7 @@ pub(super) fn label(text: String, origin: Point<Pixels>, window: &mut Window, cx
         &[style.to_run(text.len())],
         None,
     );
-    if let Err(error) = line.paint(origin, px(14.), window, cx) {
+    if let Err(error) = line.paint(origin, px(14.), TextAlign::Left, None, window, cx) {
         tracing::error!(%error, "Cannot paint spectrogram label");
     }
 }
@@ -421,7 +421,8 @@ fn paint_plot(
         if !bounds.intersects(&window.content_mask().bounds) {
             continue;
         }
-        if let Err(error) = window.paint_image(bounds, Corners::default(), image.clone(), 0, false)
+        if let Err(error) =
+            window.paint_image(bounds, bounds, Corners::default(), image.clone(), 0, false)
         {
             tracing::error!(%error, "Cannot paint Mel spectrogram");
         }

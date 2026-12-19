@@ -357,7 +357,7 @@ impl Workspace {
                             fitted,
                         );
                         if let Err(error) =
-                            window.paint_image(draw, Corners::default(), image, 0, false)
+                            window.paint_image(draw, draw, Corners::default(), image, 0, false)
                         {
                             tracing::error!(%error, "Cannot paint video picture");
                         }

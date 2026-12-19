@@ -3,7 +3,7 @@
 use super::*;
 use ::aes::{
     Aes256,
-    cipher::{BlockEncrypt, KeyInit},
+    cipher::{BlockCipherEncrypt, KeyInit},
 };
 use vnlens_io::BinaryWriter;
 
