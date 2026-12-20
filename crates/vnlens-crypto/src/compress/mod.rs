@@ -7,6 +7,8 @@ pub mod bgi;
 pub mod bzip2;
 pub mod crilayla;
 pub mod csystem;
+pub mod dxarchive;
+pub mod dxarchive_huffman;
 pub mod enigma;
 pub mod erisa;
 pub mod exhibit;

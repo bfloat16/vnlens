@@ -150,6 +150,16 @@
 | 脚本 | `.dat`、`.stcm2`、`head("STCM2")` |
 | 视频 | `<CRIWARE>`、`<ffmpeg>` |
 
+## PIX
+
+| 类型 | 格式 |
+| --- | --- |
+| 封包 | `.bin` |
+| 音频 | `.ogg`、`.wav` |
+| 图片 | `.png`、`.jpg` |
+| 脚本 | `.txt`、`.xml` |
+| 视频 | `<ffmpeg>` |
+
 ## Propeller
 
 | 类型 | 格式 |

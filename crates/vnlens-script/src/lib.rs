@@ -19,6 +19,7 @@ mod mages;
 mod middleware;
 mod nscripter;
 mod otomate;
+mod pix;
 mod propeller;
 mod reallive;
 pub mod rugp;

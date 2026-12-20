@@ -3,6 +3,20 @@
 use super::*;
 
 #[test]
+fn streaming_u64_fields_and_aligned_byte_handoff() -> std::io::Result<()> {
+    let mut bytes = [0; 8];
+    BinaryWriter::u64_be(0x0123456789abcdef, &mut bytes);
+    let mut bits = StreamBitReader::new(bytes.as_slice(), BitOrder::Msb);
+    assert_eq!(bits.read_bits_u64(64)?, 0x0123456789abcdef);
+    assert!(bits.read_bits_u64(65).is_err());
+    let mut bits = StreamBitReader::new([0x80, 0x42].as_slice(), BitOrder::Msb);
+    assert_eq!(bits.read_bit()?, 1);
+    assert_eq!(bits.get_ref(), &&[0x42][..]);
+    assert_eq!(bits.into_inner(), [0x42]);
+    Ok(())
+}
+
+#[test]
 fn utf8_and_cesu8_preserve_supplementary_characters() -> std::io::Result<()> {
     use std::borrow::Cow;
     for text in ["", "日本語", "a😅𐀀\u{10ffff}\0z"] {

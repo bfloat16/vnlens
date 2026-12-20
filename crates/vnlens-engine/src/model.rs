@@ -14,6 +14,7 @@ pub enum Engine {
     /// A recognized NS filesystem host; proprietary game formats still require
     /// their own engine evidence and are never guessed from container payloads.
     NintendoSwitch,
+    Pix,
     Propeller,
     Rugp,
     Escude,

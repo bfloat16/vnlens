@@ -267,3 +267,54 @@ fn unrecognized_bytes_are_an_error() {
         .is_err()
     );
 }
+
+#[test]
+#[ignore = "Requires a legally obtained PIX game; set VNLENS_PIX_GAME and run cargo test -p vnlens-video pix -- --ignored"]
+fn pix_archive_theora_stream_decodes_without_materializing_the_movie() -> Result<()> {
+    let root = std::path::PathBuf::from(
+        std::env::var_os("VNLENS_PIX_GAME")
+            .ok_or_else(|| Error::Unsupported("Set VNLENS_PIX_GAME".into()))?,
+    );
+    let game =
+        vnlens_engine::identify(&root, &AtomicBool::new(false))?.ok_or(Error::InvalidFormat)?;
+    assert_eq!(game.engine, vnlens_engine::Engine::Pix);
+    let mut pending = vec![root];
+    while let Some(directory) = pending.pop() {
+        for item in std::fs::read_dir(directory)? {
+            let item = item?;
+            if item.file_type()?.is_dir() {
+                pending.push(item.path());
+                continue;
+            }
+            if !item.file_name().eq_ignore_ascii_case("movie.bin") {
+                continue;
+            }
+            let vnlens_core::ResourceRoute::Archive(route) = game.route_path(&item.path())? else {
+                return Err(Error::InvalidFormat);
+            };
+            vnlens_archive::init();
+            let opened = vnlens_core::Catalog::load().open(item.path(), &route)?;
+            let entry = opened
+                .archive
+                .entries()
+                .iter()
+                .find(|e| e.name.to_ascii_lowercase().ends_with(".ogv"))
+                .ok_or(Error::InvalidFormat)?;
+            let source = opened
+                .archive
+                .open_entry_source(entry)?
+                .ok_or(Error::InvalidFormat)?;
+            let cancel = Arc::new(AtomicBool::new(false));
+            let mut video =
+                Video::open_source_as("ffmpeg", source, Some(&entry.name), cancel.clone())?
+                    .ok_or(Error::InvalidFormat)?;
+            assert_eq!(video.meta().video.codec, "theora");
+            assert!(video.meta().video.width > 0 && video.meta().video.height > 0);
+            assert!(video.next_picture()?.is_some());
+            cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+            assert!(matches!(video.next_picture(), Err(Error::Cancelled)));
+            return Ok(());
+        }
+    }
+    Err(Error::Unsupported("PIX sample has no movie.bin".into()))
+}

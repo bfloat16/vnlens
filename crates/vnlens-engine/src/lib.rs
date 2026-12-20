@@ -22,6 +22,7 @@ mod model;
 mod ns;
 mod nscripter;
 mod otomate;
+mod pix;
 mod propeller;
 mod reallive;
 mod routing;

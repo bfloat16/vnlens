@@ -4,6 +4,7 @@ pub mod aes;
 pub mod blowfish;
 pub mod criware;
 pub mod csystem;
+pub mod dxarchive;
 pub mod enigma;
 pub mod escude;
 pub mod exhibit;

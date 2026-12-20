@@ -16,6 +16,7 @@ mod mages;
 pub mod ns;
 mod nscripter;
 pub mod otomate;
+mod pix;
 mod propeller;
 mod psb;
 mod reallive;

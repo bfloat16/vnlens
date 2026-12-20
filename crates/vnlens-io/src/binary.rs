@@ -209,6 +209,30 @@ impl<R: std::io::Read> StreamBitReader<R> {
         }
         Ok(value)
     }
+
+    /// Reads a field of up to 64 bits in stream order.
+    pub fn read_bits_u64(&mut self, count: u8) -> std::io::Result<u64> {
+        if count > 64 {
+            return Err(BinaryIo::invalid_input("Bit field exceeds u64"));
+        }
+        let mut value = 0;
+        for _ in 0..count {
+            value = (value << 1) | u64::from(self.read_bit()?);
+        }
+        Ok(value)
+    }
+
+    /// Borrows the underlying byte cursor, excluding cached bits.
+    #[must_use]
+    pub fn get_ref(&self) -> &R {
+        &self.reader
+    }
+
+    /// Returns the byte cursor and discards padding bits in the last read byte.
+    #[must_use]
+    pub fn into_inner(self) -> R {
+        self.reader
+    }
 }
 
 impl<'a> BitReader<'a> {
